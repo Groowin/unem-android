@@ -40,7 +40,7 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Unem.apk
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Unem.apk --title "Үнем APK" --notes "Соңғы нұсқа" --target ${{ github.sha }}
+          gh release create latest Unem.apk --title "Үнем APK" --notes "build ${{ github.run_number }}" --target ${{ github.sha }}
       - name: Telegram-ға жіберу
         if: ${{ success() }}
         env:
