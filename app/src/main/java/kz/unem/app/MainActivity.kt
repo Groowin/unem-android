@@ -74,6 +74,7 @@ class MainActivity : Activity() {
             }
         }
         @JavascriptInterface fun notifyOn(): Boolean = Store.notifyOn(this@MainActivity)
+        @JavascriptInterface fun versionCode(): Int = UpdateJob.installed(this@MainActivity).toInt()
         @JavascriptInterface fun setNotify(on: Boolean) { Store.setNotify(this@MainActivity, on) }
         @JavascriptInterface fun listenerEnabled(): Boolean {
             val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
@@ -167,6 +168,7 @@ class MainActivity : Activity() {
             allowFileAccess = false
         }
         web.addJavascriptInterface(Bridge(), "UnemNative")
+        try { UpdateJob.schedule(this) } catch (e: Exception) {}
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                 // Көпір (UnemNative) тек Үнем бетінде ғана жұмыс істейді: сыртқы және осы доменнің басқа беттері браузерде ашылады
