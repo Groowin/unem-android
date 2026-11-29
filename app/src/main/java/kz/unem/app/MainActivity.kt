@@ -15,6 +15,8 @@ import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.WebChromeClient
+import android.webkit.ValueCallback
 import android.webkit.WebViewClient
 import android.content.ComponentName
 import android.text.TextUtils
@@ -28,6 +30,7 @@ class MainActivity : Activity() {
     private var pendingToken: String? = null
     private var pageReady = false
     private var retried = false
+    private var fileCb: ValueCallback<Array<Uri>>? = null
     private val HTTP_HOSTS = setOf("api.groq.com", "open.er-api.com", "news.google.com")
 
     inner class Bridge {
@@ -169,6 +172,19 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(Bridge(), "UnemNative")
         try { UpdateJob.schedule(this) } catch (e: Exception) {}
+        web.webChromeClient = object : WebChromeClient() {
+            // Банк үзінді-көшірмесін таңдау үшін файл таңдағыш
+            override fun onShowFileChooser(w: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
+                fileCb?.onReceiveValue(null)
+                fileCb = cb
+                val i = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/pdf", "text/csv", "text/plain", "text/comma-separated-values", "application/vnd.ms-excel"))
+                }
+                return try { startActivityForResult(i, 91); true } catch (e: Exception) { fileCb = null; false }
+            }
+        }
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                 // Көпір (UnemNative) тек Үнем бетінде ғана жұмыс істейді: сыртқы және осы доменнің басқа беттері браузерде ашылады
@@ -212,5 +228,12 @@ class MainActivity : Activity() {
         web.evaluateJavascript("window.unemAuth && window.unemAuth(" + JSONObject.quote(t) + ")", null)
     }
 
+    override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        if (req == 91) {
+            val r = if (res == RESULT_OK && data != null) WebChromeClient.FileChooserParams.parseResult(res, data) else null
+            fileCb?.onReceiveValue(r)
+            fileCb = null
+        } else super.onActivityResult(req, res, data)
+    }
     override fun onBackPressed() { if (web.canGoBack()) web.goBack() else super.onBackPressed() }
 }
