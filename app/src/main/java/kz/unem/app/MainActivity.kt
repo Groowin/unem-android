@@ -171,7 +171,7 @@ class MainActivity : Activity() {
             allowFileAccess = false
         }
         web.addJavascriptInterface(Bridge(), "UnemNative")
-        try { UpdateJob.schedule(this) } catch (e: Exception) {}
+        try { UpdateJob.schedule(this); UpdateJob.checkNow(this) } catch (e: Exception) {}
         web.webChromeClient = object : WebChromeClient() {
             // Банк үзінді-көшірмесін таңдау үшін файл таңдағыш
             override fun onShowFileChooser(w: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
@@ -234,6 +234,10 @@ class MainActivity : Activity() {
             fileCb?.onReceiveValue(r)
             fileCb = null
         } else super.onActivityResult(req, res, data)
+    }
+    override fun onResume() {
+        super.onResume()
+        try { UpdateJob.checkNow(this) } catch (e: Exception) {}
     }
     override fun onBackPressed() { if (web.canGoBack()) web.goBack() else super.onBackPressed() }
 }
