@@ -50,6 +50,15 @@ class UpdateJob : JobService() {
             js.schedule(job)
         }
 
+        /** Қолданба ашылғанда: кемінде 1 сағат өткен болса, жаңа нұсқаны бірден тексереді */
+        fun checkNow(ctx: Context) {
+            val sp = ctx.getSharedPreferences("unem", Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            if (now - sp.getLong("upd_chk", 0L) < 3600_000L) return
+            sp.edit().putLong("upd_chk", now).apply()
+            Thread { try { check(ctx.applicationContext) } catch (e: Exception) {} }.start()
+        }
+
         private fun check(ctx: Context) {
             val c = java.net.URL(API).openConnection() as java.net.HttpURLConnection
             c.connectTimeout = 15000
