@@ -154,6 +154,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         try { NotificationListenerService.requestRebind(ComponentName(this, BankListener::class.java)) } catch (e: Exception) {}
+        try { UpdateJob.checkNow(this) } catch (e: Exception) {}
         if (::web.isInitialized) { retried = false; web.settings.cacheMode = WebSettings.LOAD_DEFAULT }
     }
 
@@ -234,10 +235,6 @@ class MainActivity : Activity() {
             fileCb?.onReceiveValue(r)
             fileCb = null
         } else super.onActivityResult(req, res, data)
-    }
-    override fun onResume() {
-        super.onResume()
-        try { UpdateJob.checkNow(this) } catch (e: Exception) {}
     }
     override fun onBackPressed() { if (web.canGoBack()) web.goBack() else super.onBackPressed() }
 }
