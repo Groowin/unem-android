@@ -31,7 +31,7 @@ class MainActivity : Activity() {
     private var pageReady = false
     private var retried = false
     private var fileCb: ValueCallback<Array<Uri>>? = null
-    private val HTTP_HOSTS = setOf("api.groq.com", "open.er-api.com", "news.google.com")
+    private val HTTP_HOSTS = setOf("api.groq.com", "open.er-api.com", "news.google.com", "generativelanguage.googleapis.com", "openrouter.ai")
 
     inner class Bridge {
         @JavascriptInterface fun pending(): String = Store.pending(this@MainActivity)
@@ -164,6 +164,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 7)
         web = WebView(this)
+        web.setBackgroundColor(0xFF0A5A78.toInt())
         setContentView(web)
         web.settings.apply {
             javaScriptEnabled = true
