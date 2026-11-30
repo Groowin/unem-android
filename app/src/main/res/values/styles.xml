@@ -1,8 +1,8 @@
 <resources>
     <style name="Theme.Unem" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#f4eee4</item>
-        <item name="android:statusBarColor">#f4eee4</item>
-        <item name="android:navigationBarColor">#f4eee4</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">#0a5a78</item>
+        <item name="android:statusBarColor">#0a5a78</item>
+        <item name="android:navigationBarColor">#0a5a78</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>
