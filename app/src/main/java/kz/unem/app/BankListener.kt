@@ -20,7 +20,7 @@ class BankListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         // Қосылғанда шторкада тұрған хабарламаларды да қарап шығу (өткізіп алғандарды қайтарады)
-        try { activeNotifications?.forEach { handle(it) } } catch (e: Exception) {}
+        try { activeNotifications?.forEach { handle(it, true) } } catch (e: Exception) {}
     }
 
     override fun onListenerDisconnected() {
@@ -28,9 +28,9 @@ class BankListener : NotificationListenerService() {
         try { requestRebind(android.content.ComponentName(this, BankListener::class.java)) } catch (e: Exception) {}
     }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification) = handle(sbn)
+    override fun onNotificationPosted(sbn: StatusBarNotification) = handle(sbn, false)
 
-    private fun handle(sbn: StatusBarNotification) {
+    private fun handle(sbn: StatusBarNotification, late: Boolean) {
         if (sbn.packageName == packageName) return
         val n = sbn.notification ?: return
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
@@ -41,7 +41,7 @@ class BankListener : NotificationListenerService() {
         val all = "$title $text"
         val isMoney = money.containsMatchIn(all)
         // Банк қосымшасынан келген кез келген хабарлама журналға жазылады (диагностика)
-        if (isMoney || bankPkg.containsMatchIn(sbn.packageName)) Store.log(this, sbn.packageName, title, text, sbn.postTime, isMoney)
+        if (isMoney || bankPkg.containsMatchIn(sbn.packageName)) Store.log(this, sbn.packageName, title, text, sbn.postTime, isMoney, late)
         // Тек банк / карта қосымшаларының хабарламалары жазылады; басқа қосымшалардағы ₸ ескерілмейді
         val byPkg = bankPkg.containsMatchIn(sbn.packageName)
         if (!isMoney || (!byPkg && (notBank.containsMatchIn(sbn.packageName) || !cardLike.containsMatchIn(all)))) return

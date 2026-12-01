@@ -46,14 +46,14 @@ object Store {
 
     /** Соңғы 40 ұсталған/өткізілген хабарлама (диагностика үшін, тек осы телефонда). */
     @Synchronized
-    fun log(ctx: Context, pkg: String, title: String, text: String, ts: Long, ok: Boolean) {
+    fun log(ctx: Context, pkg: String, title: String, text: String, ts: Long, ok: Boolean, late: Boolean = false) {
         val sp = ctx.getSharedPreferences(P, Context.MODE_PRIVATE)
         val arr = JSONArray(sp.getString(LK, "[]"))
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
             if (o.optString("pkg") == pkg && o.optLong("ts") == ts && o.optString("text") == text) return
         }
-        arr.put(JSONObject().put("pkg", pkg).put("title", title).put("text", text).put("ts", ts).put("ok", ok))
+        arr.put(JSONObject().put("pkg", pkg).put("title", title).put("text", text).put("ts", ts).put("ok", ok).put("rt", System.currentTimeMillis()).put("late", late))
         val out = JSONArray()
         val from = maxOf(0, arr.length() - 40)
         for (i in from until arr.length()) out.put(arr.get(i))
