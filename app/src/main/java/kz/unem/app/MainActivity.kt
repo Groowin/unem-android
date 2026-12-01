@@ -111,6 +111,20 @@ class MainActivity : Activity() {
                 runOnUiThread { web.evaluateJavascript(js, null) }
             }.start()
         }
+        @JavascriptInterface fun isXiaomi(): Boolean = Build.MANUFACTURER.equals("xiaomi", true) || Build.MANUFACTURER.equals("redmi", true) || Build.MANUFACTURER.equals("poco", true)
+        @JavascriptInterface fun openAutostart() {
+            runOnUiThread {
+                val tries = listOf(
+                    Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+                    Intent("miui.intent.action.OP_AUTO_START").addCategory(Intent.CATEGORY_DEFAULT),
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                )
+                for (i in tries) { try { startActivity(i); return@runOnUiThread } catch (e: Exception) {} }
+            }
+        }
+        @JavascriptInterface fun appSettings() {
+            runOnUiThread { try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (e: Exception) {} }
+        }
         @JavascriptInterface fun batteryOk(): Boolean = try {
             (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
         } catch (e: Exception) { true }
