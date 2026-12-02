@@ -37,7 +37,8 @@ class BankListener : NotificationListenerService() {
         val ex = n.extras
         val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
         val big = ex.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
-        val text = big ?: ex.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
+        val lines = try { ex.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.joinToString("\n") { it.toString() } } catch (e: Exception) { null }
+        val text = (if (!lines.isNullOrBlank() && (big == null || lines.length > big.length)) lines else big) ?: ex.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
         val all = "$title $text"
         val isMoney = money.containsMatchIn(all)
         // Банк қосымшасынан келген кез келген хабарлама журналға жазылады (диагностика)
