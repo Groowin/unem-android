@@ -64,6 +64,22 @@ object Store {
     fun log(ctx: Context): String =
         ctx.getSharedPreferences(P, Context.MODE_PRIVATE).getString(LK, "[]") ?: "[]"
 
+    /** Диагностика: тыңдаушы тірі ме? Хабарлама мазмұны сақталмайды, тек уақыт пен қосымша атауы. */
+    fun beat(ctx: Context, pkg: String, conn: Boolean) {
+        val e = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit()
+        val now = System.currentTimeMillis()
+        if (conn) e.putLong("lc", now) else e.putLong("lp", now).putString("lpp", pkg)
+        e.apply()
+    }
+    fun diag(ctx: Context, listener: Boolean, notif: Boolean): String {
+        val sp = ctx.getSharedPreferences(P, Context.MODE_PRIVATE)
+        return JSONObject().put("listener", listener).put("notif", notif)
+            .put("lc", sp.getLong("lc", 0)).put("lp", sp.getLong("lp", 0)).put("lpp", sp.getString("lpp", ""))
+            .put("keep", keepOn(ctx)).toString()
+    }
+    fun keepOn(ctx: Context): Boolean = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).getBoolean("keep", true)
+    fun setKeep(ctx: Context, on: Boolean) { ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putBoolean("keep", on).apply() }
+
     private const val RK = "rules"
     private const val CK = "corr"
 

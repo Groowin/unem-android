@@ -19,6 +19,7 @@ class BankListener : NotificationListenerService() {
     private val notBank = Regex("telegram|whatsapp|instagram|facebook|vk\\.|tiktok|viber|youtube|yandex|glovo|wolt|olx|krisha|2gis|chrome|gmail|android\\.email", RegexOption.IGNORE_CASE)
 
     override fun onListenerConnected() {
+        try { Store.beat(this, "", true) } catch (e: Exception) {}
         // Қосылғанда шторкада тұрған хабарламаларды да қарап шығу (өткізіп алғандарды қайтарады)
         try { activeNotifications?.forEach { handle(it, true) } } catch (e: Exception) {}
     }
@@ -31,8 +32,10 @@ class BankListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) = handle(sbn, false)
 
     private fun handle(sbn: StatusBarNotification, late: Boolean) {
-        if (sbn.packageName == packageName) return
         val n = sbn.notification ?: return
+        val selfTest = sbn.packageName == packageName && n.extras?.getBoolean("unem_test", false) == true
+        if (sbn.packageName == packageName && !selfTest) return
+        try { Store.beat(this, sbn.packageName, false) } catch (e: Exception) {}
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val ex = n.extras
         val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
@@ -47,6 +50,6 @@ class BankListener : NotificationListenerService() {
         val byPkg = bankPkg.containsMatchIn(sbn.packageName)
         if (!isMoney || (!byPkg && (notBank.containsMatchIn(sbn.packageName) || !cardLike.containsMatchIn(all)))) return
         val id = sbn.packageName + ":" + sbn.postTime + ":" + all.hashCode()
-        if (Store.add(this, id, sbn.packageName, title, text, sbn.postTime)) Notifier.notify(this, id, title, text, sbn.postTime)
+        if (Store.add(this, id, sbn.packageName, title, text, sbn.postTime) && !selfTest) Notifier.notify(this, id, title, text, sbn.postTime)
     }
 }
