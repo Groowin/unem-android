@@ -10,6 +10,7 @@ import android.net.ConnectivityManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.app.Notification
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -84,6 +85,29 @@ class MainActivity : Activity() {
             val me = ComponentName(this@MainActivity, BankListener::class.java).flattenToString()
             return flat.split(":").any { TextUtils.equals(it, me) }
         }
+        @JavascriptInterface fun diag(): String = Store.diag(this@MainActivity, listenerEnabled(),
+            try { (getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager).areNotificationsEnabled() } catch (e: Exception) { true })
+        @JavascriptInterface fun keepOn(): Boolean = Store.keepOn(this@MainActivity)
+        @JavascriptInterface fun setKeep(on: Boolean) { Store.setKeep(this@MainActivity, on); KeepAliveService.sync(this@MainActivity) }
+        /** Тыңдаушыны қайта қосу: жүйе үзіп тастаса, қайта байланыстырады. */
+        @JavascriptInterface fun rebind() {
+            val c = ComponentName(this@MainActivity, BankListener::class.java)
+            try { NotificationListenerService.requestRebind(c) } catch (e: Exception) {}
+            try {
+                val pm = packageManager
+                pm.setComponentEnabledSetting(c, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+                pm.setComponentEnabledSetting(c, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+            } catch (e: Exception) {}
+        }
+        /** Өз-өзін тексеру: жалған «банк хабарламасын» жібереді; ол тыңдаушы → сақтау → қосымша жолымен өтуі керек. */
+        @JavascriptInterface fun selfTest(): Boolean = try {
+            val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+            if (nm.getNotificationChannel("unem_test") == null) nm.createNotificationChannel(android.app.NotificationChannel("unem_test", "Сынақ", android.app.NotificationManager.IMPORTANCE_LOW))
+            val ex = Bundle().apply { putBoolean("unem_test", true) }
+            nm.notify(9001, Notification.Builder(this@MainActivity, "unem_test").setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle("UNEM TEST").setContentText("Покупка 123 ₸ UNEM TEST. Карта *1234").addExtras(ex).setTimeoutAfter(15000).build())
+            true
+        } catch (e: Exception) { false }
         @JavascriptInterface fun http(id: String, method: String, url: String, auth: String, body: String) {
             // Groq браузерден CORS-ты қабылдамайды, сондықтан сұрауды native жібереді
             // Тек сенімді хосттарға (https) рұқсат: көпір арқылы кез келген сайтқа сұрау жіберуге болмайды
@@ -188,6 +212,7 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(Bridge(), "UnemNative")
         try { UpdateJob.schedule(this); UpdateJob.checkNow(this) } catch (e: Exception) {}
+        KeepAliveService.sync(this)
         web.webChromeClient = object : WebChromeClient() {
             // Банк үзінді-көшірмесін таңдау үшін файл таңдағыш
             override fun onShowFileChooser(w: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
