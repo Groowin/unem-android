@@ -32,7 +32,7 @@ class MainActivity : Activity() {
     private var pageReady = false
     private var retried = false
     private var fileCb: ValueCallback<Array<Uri>>? = null
-    private val HTTP_HOSTS = setOf("api.groq.com", "open.er-api.com", "news.google.com", "generativelanguage.googleapis.com", "openrouter.ai")
+    private val HTTP_HOSTS = setOf("api.groq.com", "open.er-api.com", "news.google.com", "generativelanguage.googleapis.com", "openrouter.ai", "bllkkofusnxwuynuvvnn.supabase.co")
 
     inner class Bridge {
         @JavascriptInterface fun pending(): String = Store.pending(this@MainActivity)
