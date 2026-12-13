@@ -78,6 +78,7 @@ class MainActivity : Activity() {
             }
         }
         @JavascriptInterface fun notifyOn(): Boolean = Store.notifyOn(this@MainActivity)
+        @JavascriptInterface fun installUpdate(url: String, build: Int) { ApkInstaller.start(this@MainActivity, web, url, build.toLong()) }
         @JavascriptInterface fun versionCode(): Int = UpdateJob.installed(this@MainActivity).toInt()
         @JavascriptInterface fun setNotify(on: Boolean) { Store.setNotify(this@MainActivity, on) }
         @JavascriptInterface fun listenerEnabled(): Boolean {
@@ -211,7 +212,7 @@ class MainActivity : Activity() {
             allowFileAccess = false
         }
         web.addJavascriptInterface(Bridge(), "UnemNative")
-        try { UpdateJob.schedule(this); UpdateJob.checkNow(this) } catch (e: Exception) {}
+        try { ApkInstaller.cleanup(this); UpdateJob.schedule(this); UpdateJob.checkNow(this) } catch (e: Exception) {}
         KeepAliveService.sync(this)
         web.webChromeClient = object : WebChromeClient() {
             // Банк үзінді-көшірмесін таңдау үшін файл таңдағыш

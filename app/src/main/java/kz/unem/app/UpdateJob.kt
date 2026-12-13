@@ -80,11 +80,11 @@ class UpdateJob : JobService() {
             var url = "https://github.com/Groowin/unem-android/releases/download/latest/Unem.apk"
             val assets = j.optJSONArray("assets")
             if (assets != null && assets.length() > 0) url = assets.getJSONObject(0).optString("browser_download_url", url)
-            val open = PendingIntent.getActivity(ctx, 7002, Intent(Intent.ACTION_VIEW, Uri.parse(url)), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val open = PendingIntent.getActivity(ctx, 7002, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val n = Notification.Builder(ctx, CH)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle("Үнем: жаңа нұсқа бар")
-                .setContentText("Басыңыз, жүктеп үстінен орнатыңыз. Деректер сақталады.")
+                .setContentText("Қолданбаны ашып, «Жаңарту» батырмасын басыңыз. Деректер сақталады.")
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build()
