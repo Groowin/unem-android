@@ -9,17 +9,26 @@ object Store {
     private const val P = "unem"
     private const val K = "pending"
     private const val MAX = 500
+    private const val SK = "seen"
+    private const val SEEN_MAX = 1000
 
     @Synchronized
     fun add(ctx: Context, id: String, pkg: String, title: String, text: String, ts: Long): Boolean {
         val sp = ctx.getSharedPreferences(P, Context.MODE_PRIVATE)
         val arr = JSONArray(sp.getString(K, "[]"))
         for (i in 0 until arr.length()) if (arr.getJSONObject(i).optString("id") == id) return false
+        // Бұрын қабылданған (қосымша алып, ack жасаған) хабарлама қайта келсе де қосылмайды:
+        // тыңдаушы қайта қосылғанда шторкадағы хабарламаларды қайта оқиды, өшірілген жазба қайта шықпауы керек.
+        val seen = JSONArray(sp.getString(SK, "[]"))
+        for (i in 0 until seen.length()) if (seen.optString(i) == id) return false
         arr.put(JSONObject().put("id", id).put("pkg", pkg).put("title", title).put("text", text).put("ts", ts))
         val out = JSONArray()
         val from = maxOf(0, arr.length() - MAX)
         for (i in from until arr.length()) out.put(arr.get(i))
-        sp.edit().putString(K, out.toString()).apply()
+        val seenOut = JSONArray()
+        for (i in maxOf(0, seen.length() + 1 - SEEN_MAX) until seen.length()) seenOut.put(seen.get(i))
+        seenOut.put(id)
+        sp.edit().putString(K, out.toString()).putString(SK, seenOut.toString()).apply()
         return true
     }
 
