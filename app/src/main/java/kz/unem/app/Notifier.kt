@@ -55,13 +55,20 @@ object Notifier {
         return s.take(40)
     }
 
+    /** «1 234,50», «1,234.00», «1.234» → «1234.50» / «1234.00» / «1234» (мыңдық бөлгіш пен үтір) */
+    fun normAmount(raw: String): String {
+        var d = raw.replace(Regex("[\\s\\u00a0\\u202f]"), "")
+        d = d.replace(Regex("[.,](?=\\d{3}(?!\\d))"), "")
+        return d.replace(',', '.')
+    }
+
     fun parse(title: String, text: String): Triple<Long, String, Boolean>? {
         val all = "$title $text"
         var found: Long? = null
         for (m in amt.findAll(all)) {
             val pre = all.substring(maxOf(0, m.range.first - 16), m.range.first)
             if (skipBefore.containsMatchIn(pre)) continue
-            val digits = m.groupValues[1].replace(Regex("[\\s\\u00a0]"), "").replace(',', '.')
+            val digits = normAmount(m.groupValues[1])
             val v = digits.toDoubleOrNull() ?: continue
             found = Math.round(v); break
         }
