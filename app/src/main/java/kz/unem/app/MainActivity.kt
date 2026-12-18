@@ -26,7 +26,19 @@ import android.service.notification.NotificationListenerService
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
-    private fun callBio(ok: Boolean) { runOnUiThread { web.evaluateJavascript("window.__bio && window.__bio(" + ok + ")", null) } }
+    private fun callBio(ok: Boolean) { runOnUiThread { web.evaluateJavascript("window.__bio && window.__bio(" + ok + ")", null); imeRestart() } }
+    private fun imeRestart() {
+        if (!::web.isInitialized) return
+        try {
+            if (!web.hasFocus()) web.requestFocus()
+            (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).restartInput(web)
+        } catch (e: Exception) {}
+    }
+    // Диалог (биометрия, рұқсат) жабылғанда WebView фокусы қайтпаса, пернетақта енгізуді жеткізбейді
+    override fun onWindowFocusChanged(has: Boolean) {
+        super.onWindowFocusChanged(has)
+        if (has && ::web.isInitialized && !web.hasFocus()) web.requestFocus()
+    }
     private val url = "https://groowin.github.io/aqsha-qayda/"
     private var pendingToken: String? = null
     private var pageReady = false
@@ -83,6 +95,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun notifyOn(): Boolean = Store.notifyOn(this@MainActivity)
         @JavascriptInterface fun installUpdate(url: String, build: Int) { ApkInstaller.start(this@MainActivity, web, url, build.toLong()) }
         @JavascriptInterface fun versionCode(): Int = UpdateJob.installed(this@MainActivity).toInt()
+        /** Пернетақта ашылып, бірақ әріп өріске түспесе: WebView фокусын және IME байланысын қайта қосады */
+        @JavascriptInterface fun imeReset() { runOnUiThread { imeRestart() } }
         @JavascriptInterface fun setNotify(on: Boolean) { Store.setNotify(this@MainActivity, on) }
         @JavascriptInterface fun listenerEnabled(): Boolean {
             val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
@@ -210,6 +224,9 @@ class MainActivity : Activity() {
         val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         web.setBackgroundColor(if (night) 0xFF0D1117.toInt() else 0xFF0A5A78.toInt())
         setContentView(web)
+        web.isFocusable = true
+        web.isFocusableInTouchMode = true
+        web.requestFocus()
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
