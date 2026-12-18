@@ -1,0 +1,9 @@
+<resources>
+    <!-- Телефон қараңғы режимде: тема қараңғы болса, WebView ішінде prefers-color-scheme: dark болады -->
+    <style name="Theme.Unem" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0d1117</item>
+        <item name="android:statusBarColor">#0d1117</item>
+        <item name="android:navigationBarColor">#0d1117</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

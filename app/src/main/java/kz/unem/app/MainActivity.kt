@@ -203,7 +203,9 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 7)
         web = WebView(this)
-        web.setBackgroundColor(0xFF0A5A78.toInt())
+        // Телефон қараңғы режимде болса, жүктелгенше қараңғы фон (ақ/көк жарқыл болмасын)
+        val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        web.setBackgroundColor(if (night) 0xFF0D1117.toInt() else 0xFF0A5A78.toInt())
         setContentView(web)
         web.settings.apply {
             javaScriptEnabled = true
@@ -240,8 +242,14 @@ class MainActivity : Activity() {
                 if (r.isForMainFrame && !retried) { retried = true; v.settings.cacheMode = WebSettings.LOAD_CACHE_ELSE_NETWORK; v.loadUrl(url) }
             }
         }
-        web.loadUrl(url)
+        // Жүйе тақырыбы ауысқанда Activity қайта жасалады: бетті қайта жүктемей, күйін қалпына келтіреміз
+        if (b == null || web.restoreState(b) == null) web.loadUrl(url)
         handleIntent(intent)
+    }
+
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        if (::web.isInitialized) web.saveState(out)
     }
 
     override fun onNewIntent(i: Intent) {
