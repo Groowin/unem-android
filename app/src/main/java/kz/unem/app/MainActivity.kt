@@ -32,10 +32,13 @@ class MainActivity : Activity() {
     private var pageReady = false
     private var retried = false
     private var fileCb: ValueCallback<Array<Uri>>? = null
+    /** «Бөлісу» арқылы келген файл: JS takeShare() арқылы бір рет алады */
+    @Volatile private var shareJson: String? = null
     private val HTTP_HOSTS = setOf("api.groq.com", "open.er-api.com", "news.google.com", "generativelanguage.googleapis.com", "openrouter.ai", "okgphzubuldtdzsfqkap.supabase.co")
 
     inner class Bridge {
         @JavascriptInterface fun pending(): String = Store.pending(this@MainActivity)
+        @JavascriptInterface fun takeShare(): String { val j = shareJson ?: return ""; shareJson = null; return j }
         @JavascriptInterface fun setBars(bg: String, darkIcons: Boolean) {
             runOnUiThread {
                 try {
@@ -236,7 +239,7 @@ class MainActivity : Activity() {
                 startActivity(Intent(Intent.ACTION_VIEW, r.url)); return true
             }
             override fun onPageStarted(v: WebView, u: String?, f: Bitmap?) { pageReady = false }
-            override fun onPageFinished(v: WebView, u: String?) { pageReady = true; deliverToken() }
+            override fun onPageFinished(v: WebView, u: String?) { pageReady = true; deliverToken(); if (shareJson != null) v.evaluateJavascript("window.unemShare&&window.unemShare()", null) }
             override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) {
                 // Желі жоқ болса кэштен ашуға тырысамыз
                 if (r.isForMainFrame && !retried) { retried = true; v.settings.cacheMode = WebSettings.LOAD_CACHE_ELSE_NETWORK; v.loadUrl(url) }
@@ -244,7 +247,8 @@ class MainActivity : Activity() {
         }
         // Жүйе тақырыбы ауысқанда Activity қайта жасалады: бетті қайта жүктемей, күйін қалпына келтіреміз
         if (b == null || web.restoreState(b) == null) web.loadUrl(url)
-        handleIntent(intent)
+        // Тақырып ауысып Activity қайта жасалса, сол бір файлды қайта жүктемейміз
+        if (b == null) handleIntent(intent)
     }
 
     override fun onSaveInstanceState(out: Bundle) {
@@ -258,7 +262,9 @@ class MainActivity : Activity() {
     }
 
     private fun handleIntent(i: Intent?) {
-        val d = i?.data ?: return
+        if (i == null) return
+        if (i.action == Intent.ACTION_SEND || (i.action == Intent.ACTION_VIEW && i.data?.scheme == "content")) { receiveShare(i); return }
+        val d = i.data ?: return
         if (d.scheme == "unem") {
             val tok = d.fragment
             val sp = getSharedPreferences("unem_auth", MODE_PRIVATE)
@@ -269,6 +275,39 @@ class MainActivity : Activity() {
                 pendingToken = tok; deliverToken()
             }
         }
+    }
+
+    private fun receiveShare(i: Intent) {
+        @Suppress("DEPRECATION")
+        val uri: Uri? = if (i.action == Intent.ACTION_SEND) i.getParcelableExtra(Intent.EXTRA_STREAM) else i.data
+        val text = i.getStringExtra(Intent.EXTRA_TEXT)
+        Thread {
+            val o = JSONObject()
+            try {
+                if (uri != null) {
+                    var name = "vypiska"
+                    try {
+                        contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                            if (c.moveToFirst() && !c.isNull(0)) name = c.getString(0)
+                        }
+                    } catch (e: Exception) {}
+                    val bytes = contentResolver.openInputStream(uri)?.use { ins ->
+                        val out = java.io.ByteArrayOutputStream(); val buf = ByteArray(64 * 1024); var total = 0
+                        while (true) { val r = ins.read(buf); if (r < 0) break; total += r; if (total > 15 * 1024 * 1024) throw RuntimeException("big"); out.write(buf, 0, r) }
+                        out.toByteArray()
+                    } ?: throw RuntimeException("empty")
+                    o.put("name", name).put("mime", contentResolver.getType(uri) ?: i.type ?: "")
+                        .put("b64", android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP))
+                } else if (!text.isNullOrBlank()) {
+                    o.put("name", "vypiska.txt").put("mime", "text/plain")
+                        .put("b64", android.util.Base64.encodeToString(text.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP))
+                } else o.put("err", "Файл келмеді")
+            } catch (e: Exception) {
+                o.put("err", if (e.message == "big") "Файл тым үлкен (15 МБ-тан көп)" else "Файлды ашу мүмкін болмады")
+            }
+            shareJson = o.toString()
+            runOnUiThread { if (pageReady) web.evaluateJavascript("window.unemShare&&window.unemShare()", null) }
+        }.start()
     }
 
     private fun deliverToken() {
